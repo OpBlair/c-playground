@@ -2,6 +2,18 @@
 
 A lightweight Unix shell written in C using POSIX system calls (`fork`, `execvp`, `waitpid`, `chdir`, and `sigaction`) and GNU `readline`.
 
+## Project Structure
+
+```text
+minishell/
+├── include/
+│   └── minishell.h
+└── src/
+    ├── main.c
+    └── builtins.c
+
+```
+
 ## Current Features
 
 * **Interactive Line Editing & Command History (`readline`):** Uses `readline()` for interactive editing and `add_history()` to record non-whitespace commands for history navigation.
@@ -27,8 +39,10 @@ A lightweight Unix shell written in C using POSIX system calls (`fork`, `execvp`
 
 ## Build & Run
 
+From the `minishell/` root directory:
+
 ```bash
-gcc -Wall -Wextra -o minishell minishell.c -lreadline
+gcc -Wall -Wextra -Iinclude src/main.c src/builtins.c -lreadline -o minishell
 ./minishell
 
 ```
@@ -40,4 +54,6 @@ gcc -Wall -Wextra -o minishell minishell.c -lreadline
 3. Pipelines (`|`) - Done
 4. Additional built-ins (`pwd`, `echo`, `export`, `unset`) and environment variable expansion (`$VAR`) - Done
 5. Interactive Line editing and command history (`readline`) - Done
+6. Modularization (`include/minishell.h` & `src/builtins.c` extracted; remaining modules in progress)
+
 ---
