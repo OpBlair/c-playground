@@ -6,17 +6,10 @@
 #include <unistd.h>
 #include <sys/types.h>
 #include <sys/wait.h>
-#include <signal.h>
 #include <errno.h> // needed for EINTR check in waitpid
 #include <fcntl.h> // IO redirection header file
 #include <readline/readline.h>
 #include <readline/history.h>
-
-// Function to reset cursor from _ to system default
-static void reset_cursor(void){
-    printf("\033[0 q");
-    fflush(stdout);
-}
 
 // Function for parsing quotes
 int parse_command(char *input, char **args){
@@ -171,11 +164,7 @@ static int run_redirected_output_builtin(char **args, const Redirection *redirs,
     }
 
     if (pid == 0) {
-        struct sigaction sa;
-        sa.sa_handler = SIG_DFL;
-        sigemptyset(&sa.sa_mask);
-        sa.sa_flags = 0;
-        sigaction(SIGINT, &sa, NULL);
+        reset_child_signals();
 
         if (apply_redirections(redirs, redir_count) < 0) {
             _exit(1);
@@ -270,11 +259,7 @@ static void handle_pipeline(char **args) {
 
         if (pid == 0) {
             // --- CHILD PROCESS ---
-            struct sigaction sa;
-            sa.sa_handler = SIG_DFL;
-            sigemptyset(&sa.sa_mask);
-            sa.sa_flags = 0;
-            sigaction(SIGINT, &sa, NULL);
+            reset_child_signals();
 
             // Connect stdin to previous stage's pipe read end
             if (prev_read_fd != -1) {
@@ -454,20 +439,10 @@ int main(void) {
         perror("minishell: failed to change to root directory");
     }
 
-    // --- SET TERMINAL CURSOR TO A BLINKING UNDERSCORE ---
-    // \033[3 q = Blinking underline cursor shape]
-    printf("\033[3 q");
-    fflush(stdout);
-    atexit(reset_cursor);
+    // --- TERMINAL CURSOR & PARENT SIGINT SETUP ---
+    setup_terminal_and_signals();
 
-    // --- IGNORE SIGINT IN THE PARENT SHELL ---
-    struct sigaction sa;
-    sa.sa_handler = SIG_IGN; // tell the shell to ignore Ctrl+C
-    sigemptyset(&sa.sa_mask);
-    sa.sa_flags = 0;
-    sigaction(SIGINT, &sa, NULL);
-
-    while(1) {
+    while (1) {
         // --- FETCH CURRENT WORKING DIRECTORY ---
         char cwd[1024];
         char prompt[1056];
@@ -538,19 +513,6 @@ int main(void) {
         }
 
         // --- EXECUTION LOGIC ---
-        // tokenization (splitting "ls -l" into ["ls", "-l", NULL])
-        // (moved above built-ins so `cd` can use parsed arguments)
-        
-        /*
-        int i = 0;
-        char *token = strtok(input, " ");
-        while (token != NULL && i < 63) {
-            args[i++] = token;
-            token = strtok(NULL, " ");
-        }
-        args[i] = NULL; //execvp requires a NULL-terminated array
-        */
-
         // Handle Pipeline (|)
         int has_pipe = 0;
         for (int i = 0; args[i] != NULL; i++) {
@@ -598,8 +560,8 @@ int main(void) {
             free(line);
             continue;
         }
-        
-        // Fork a child procecss
+
+        // Fork a child process
         pid_t pid = fork();
 
         if (pid < 0) {
@@ -609,8 +571,7 @@ int main(void) {
         } else if (pid == 0) {
             // --- CHILD PROCESS ---
             // The child process handles Ctrl+C normally
-            sa.sa_handler = SIG_DFL;
-            sigaction(SIGINT, &sa, NULL);
+            reset_child_signals();
 
             // Apply redirections in child only so parent shell's stdin/stdout stay intact
             if (apply_redirections(redirs, redir_count) < 0) {
@@ -618,13 +579,13 @@ int main(void) {
             }
 
             // Execute the command. If it succeeds, replace the process.
-            if (execvp(args[0], args) < 0){
+            if (execvp(args[0], args) < 0) {
                 printf("minishell: command not found: %s\n", args[0]);
             }
             _exit(127); // Exit child without flushing parent stdio buffers
         } else {
             // --- PARENT PROCESS ---
-            // Wait for child process to finish running the command    
+            // Wait for child process to finish running the command
             int status;
             while (waitpid(pid, &status, 0) < 0) {
                 if (errno != EINTR) {
@@ -642,9 +603,3 @@ int main(void) {
 
     return 0;
 }
-
-// https://designed-to-scale.vercel.app
-// strtok
-/*
-canonical mode, raw mode
-*/
