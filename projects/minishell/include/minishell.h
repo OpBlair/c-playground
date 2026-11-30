@@ -27,4 +27,8 @@ void handle_export(char *const args[]);
 void handle_unset(char *const args[]);
 void handle_cd(char **args, char *prev_dir, size_t prev_dir_size);
 
+// --- SIGNALS (signals.c) ---
+void setup_terminal_and_signals(void);
+void reset_child_signals(void);
+
 #endif
