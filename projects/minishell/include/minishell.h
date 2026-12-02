@@ -31,4 +31,6 @@ void handle_cd(char **args, char *prev_dir, size_t prev_dir_size);
 void setup_terminal_and_signals(void);
 void reset_child_signals(void);
 
+// --- PARSING (parse.c) ---
+int parse_command(char *input, char **args);
 #endif
