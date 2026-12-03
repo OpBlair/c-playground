@@ -20,6 +20,22 @@ static inline int is_valid_var_char(char c){
     return (isalnum((unsigned char)c) || c == '_');
 }
 
+// --- IO REDIRECTION (<, >, >>) ---
+typedef enum {
+    REDIR_IN,       // <  : read stdin from file
+    REDIR_OUT,      // >  : write stdout to file (truncate/create)
+    REDIR_APPEND,   // >> : append stdout to file (create if missing)
+} RedirType;
+
+typedef struct {
+    RedirType type; // which redirection operator was used
+    char *file;     // target file path
+} Redirection;
+
+int extract_redirections(char **args, Redirection *redirs, int max_redirs);
+int apply_redirections(const Redirection *redirs, int redir_count);
+int run_redirected_output_builtin(char **args, const Redirection *redirs, int redir_count);
+
 // --- BUILTINS (builtins.c) ---
 void print_pwd(void);
 void print_echo(char *const args[]);
