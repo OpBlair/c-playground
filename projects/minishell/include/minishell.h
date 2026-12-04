@@ -20,6 +20,9 @@ static inline int is_valid_var_char(char c){
     return (isalnum((unsigned char)c) || c == '_');
 }
 
+// --- PIPELINES ---
+void handle_pipeline(char **args);
+
 // --- IO REDIRECTION (<, >, >>) ---
 typedef enum {
     REDIR_IN,       // <  : read stdin from file
