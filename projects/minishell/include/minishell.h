@@ -23,6 +23,15 @@ static inline int is_valid_var_char(char c){
 // --- PIPELINES ---
 void handle_pipeline(char **args);
 
+// --- HANDLE VAR (EXPANDER) ---
+int expand_vars(const char *input, char *out, size_t out_size);
+
+// --- READLINE ----
+int has_non_whitespace(const char *s);
+
+// --- EXECUTOR (executor.c) ---
+void execute_command(char **args, char *prev_dir, size_t prev_dir_size);
+
 // --- IO REDIRECTION (<, >, >>) ---
 typedef enum {
     REDIR_IN,       // <  : read stdin from file
